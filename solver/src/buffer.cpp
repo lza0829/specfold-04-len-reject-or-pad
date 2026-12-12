@@ -39,6 +39,7 @@ CaseMeta load_meta(const std::string& path) {
     else if (key == "scale") in >> m.scale;
     else if (key == "mid_event") in >> m.mid_event;
     else if (key == "dual_lock") in >> m.dual_lock;
+    else if (key == "len_policy") in >> m.len_policy;
     else if (key == "reject_non_pow2") {
       int v = 1;
       in >> v;

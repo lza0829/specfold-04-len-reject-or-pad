@@ -137,7 +137,31 @@ function PhasePage() {
 }
 function LengthPage() {
   const { data, err, busy, load } = usePage("/api/length");
-  return <Panel title="长度拒收" data={data} err={err} busy={busy} onReload={load} />;
+  const [flipping, setFlipping] = useState(false);
+  const [flipErr, setFlipErr] = useState("");
+  const flip = useCallback(async () => {
+    setFlipping(true);
+    setFlipErr("");
+    try {
+      await api("/api/length/policy", { method: "POST", body: "{}" });
+      await load();
+    } catch (e) {
+      setFlipErr(String(e.message || e));
+    } finally {
+      setFlipping(false);
+    }
+  }, [load]);
+  return (
+    <Panel
+      title="长度拒收"
+      data={data}
+      err={err || flipErr}
+      busy={busy || flipping}
+      onRun={flip}
+      runLabel="拨到对面口径"
+      onReload={load}
+    />
+  );
 }
 function MemoryPage() {
   const { data, err, busy, load } = usePage("/api/memory", "POST");

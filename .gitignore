@@ -1,0 +1,6 @@
+# 本地构建与运行产物
+build/
+data/runs/*
+!data/runs/.gitkeep
+__pycache__/
+*.pyc

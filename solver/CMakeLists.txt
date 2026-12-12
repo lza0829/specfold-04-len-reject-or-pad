@@ -19,6 +19,7 @@ add_executable(fft_solve
   src/dual_book.cpp
   src/batch_gate.cpp
   src/io_seal.cpp
+  src/len_gate.cpp
 )
 target_include_directories(fft_solve PRIVATE include)
 

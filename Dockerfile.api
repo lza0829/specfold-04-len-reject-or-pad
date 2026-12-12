@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir -r /app/requirements.txt
 COPY solver /app/solver
 COPY scripts /app/scripts
 COPY harness /app/harness
+COPY policies /app/policies
 COPY data/fixtures /app/data/fixtures
 COPY backend/app /app/app
 

@@ -22,3 +22,8 @@ batch_b
 batch_c
 pad_reject_meta
 phase_dense32
+len_short15
+len_far21
+len_odd13
+len_pow2_16
+len_dual_neighbor16

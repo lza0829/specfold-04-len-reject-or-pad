@@ -59,6 +59,18 @@ def scale(x: list[complex], mode: str) -> list[complex]:
     return [c * s for c in x]
 
 
+def next_pow2(n: int) -> int:
+    p = 1
+    while p < n:
+        p <<= 1
+    return p
+
+
+def pad_to_pow2(x: list[complex]) -> list[complex]:
+    target = next_pow2(len(x))
+    return x + [0j] * (target - len(x))
+
+
 def write_case(case_dir: Path, signal: list[complex], meta: dict, signal_b=None) -> None:
     case_dir.mkdir(parents=True, exist_ok=True)
     (case_dir / "signal.txt").write_text(
@@ -76,12 +88,16 @@ def write_case(case_dir: Path, signal: list[complex], meta: dict, signal_b=None)
         f"dual_lock {meta.get('dual_lock', 'a')}",
         f"reject_non_pow2 {1 if meta.get('reject_non_pow2', True) else 0}",
     ]
+    if meta.get("len_policy"):
+        lines.append(f"len_policy {meta['len_policy']}")
     (case_dir / "meta.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     work = signal[:]
     if signal_b is not None and meta.get("dual_lock") in ("b", "right"):
         work = signal_b[:]
     if meta.get("mid_event") == "wipe":
         work = [0j] * len(work)
+    # 黄金频箱按"补齐后"的工作长度生成：非法长度样条先零补齐再折演。
+    work = pad_to_pow2(work)
     work = scale(fft_forward(apply_window(work, meta["window"])), meta["scale"])
     (case_dir / "golden_mag.txt").write_text(
         "".join(f"{abs(c):.12f}\n" for c in work), encoding="utf-8"
@@ -164,6 +180,22 @@ def main() -> None:
             [cmath.exp(2j * math.pi * (3 * i + 0.25) / 32) for i in range(32)],
             {"n": 32, "window": "rect", "scale": "ones_over_n", "label": "相位密样"},
         ),
+        # --- 非法长度测试矩阵（四档配齐，末条为合法对照） ---
+        # 15 拍：比 16 略短一拍；补齐到 16 后单音落箱。
+        ("len_short15", tone(15, 2), {"n": 15, "window": "rect", "scale": "ones_over_n", "label": "略短一拍（15拍）", "legal": False}),
+        # 21 拍：严重偏离 16/32；补齐到 32，靠近但不等档。
+        ("len_far21", tone(21, 5), {"n": 21, "window": "rect", "scale": "ones_over_n", "label": "严重偏离整幂（21拍）", "legal": False}),
+        # 13 拍：奇数长度；补齐到 16。
+        ("len_odd13", tone(13, 3), {"n": 13, "window": "rect", "scale": "ones_over_n", "label": "奇数拍长度（13拍）", "legal": False}),
+        # 合法对照：16 拍，拒绝/补齐两种口径下都必须维持绿灯。
+        ("len_pow2_16", tone(16, 3), {"n": 16, "window": "rect", "scale": "ones_over_n", "label": "合法二的幂次对照（16拍）", "legal": True}),
+        # 邻槽：甲槽传入 12 拍非法样条，对侧乙槽 16 拍合法；补齐只作用于本路。
+        (
+            "len_dual_neighbor16",
+            tone(12, 2),
+            {"n": 12, "window": "rect", "scale": "ones_over_n", "dual_lock": "a", "label": "邻槽长度台账（12拍对16拍）", "legal": False},
+            tone(16, 2),
+        ),
     ]
     for item in cases:
         if len(item) == 4:
@@ -174,9 +206,12 @@ def main() -> None:
             write_case(FIX / "cases" / name, sig, meta)
         catalog.append(name)
     (FIX / "catalog.txt").write_text("\n".join(catalog) + "\n", encoding="utf-8")
-    (FIX / "default_case.txt").write_text("tone16_k3\n", encoding="utf-8")
+    # 观测默认样条取非法长度代表（略短一拍），统一驱动折演/对读/相位/终卷四页。
+    (FIX / "default_case.txt").write_text("len_short15\n", encoding="utf-8")
     (FIX / "dual_case.txt").write_text("dual_slot16\n", encoding="utf-8")
     (FIX / "batch_list.txt").write_text("batch_a\nbatch_b\nbatch_c\n", encoding="utf-8")
+    # 长度处置口径总闸：reject（整笔拒收）或 pad（补齐再折）。可整体拨到对面。
+    (FIX / "len_policy.txt").write_text("pad\n", encoding="utf-8")
     print("wrote", len(catalog), "cases")
 
 

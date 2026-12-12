@@ -81,6 +81,17 @@ def api_length():
     return ui_only(suite.length_view())
 
 
+@app.post("/api/length/policy")
+def api_length_policy():
+    """把长度处置口径拨到对面：整笔拒收 <-> 补齐再折。"""
+    mode = suite.flip_len_policy()
+    payload = suite.length_view()
+    payload["summary"] = f"长度口径已拨到 {mode}（{suite.POLICY_LABEL[mode]}）；" + (
+        payload.get("summary") or ""
+    )
+    return ui_only(payload)
+
+
 @app.post("/api/memory")
 def api_memory():
     return ui_only(suite.asan_view())
